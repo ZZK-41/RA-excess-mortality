@@ -1,6 +1,6 @@
-# Analysis code: excess mortality in people with rheumatoid arthritis and its under-representation in cause-of-death statistics
+# Analysis code: persistent excess mortality in people with rheumatoid arthritis and its under-recognition in cause-of-death statistics
 
-This repository contains the statistical analysis code for "Excess mortality in people with rheumatoid arthritis and its under-representation in cause-of-death statistics: a multinational population-based study" (Zhao Z, et al.). The code covers data preparation, variable construction, all estimates, and the consistency checks used in the paper. It produces every number, table value, and plotted series from the raw inputs.
+This repository contains the statistical analysis code for "Persistent excess mortality in people with rheumatoid arthritis is largely unrecognised in cause-of-death statistics: a multinational population-based study" (Zhao Z, et al.). The code covers data preparation, variable construction, all estimates, and the consistency checks used in the paper. It produces every number, table value, and plotted series from the raw inputs.
 
 The data are distributed separately as Research_Data, the supplementary data file submitted with the manuscript. That package holds the open raw inputs, the analysis datasets, the published results, a data dictionary, and download instructions for third-party files that cannot be redistributed.
 
@@ -70,12 +70,12 @@ python3 -I check_against_published.py output ../Research_Data/results
 | 7 | `std_certified.py`, `std_change_periods.py` | CCDSS, Statistics Canada | standardised series and period changes (`display/`) |
 | 8 | `conservative_5yr.py`, `conservative_ci.py` | CCDSS, Statistics Canada, GBD | conservative estimate and its CI |
 | 9 | `canada_yll_trend.py`, `canada_daly_table.py` | CCDSS, Statistics Canada, GBD | Canadian YLLs and DALYs |
-| 10 | `figure_data.py`, `table_values.py`, `display_tables.py`, `last_numbers.py`, `extra_numbers.py`, `age_shift.py` | outputs above | numbers for the text, table, and appendix tables |
-| 11 | `gbd_vs_who.py` | WHO extract, GBD | table S9 |
+| 10 | `figure_data.py`, `table_values.py`, `display_tables.py`, `last_numbers.py`, `extra_numbers.py`, `age_shift.py` | outputs above | numbers for the text, Table 1, and the Appendix 1 eTables |
+| 11 | `gbd_vs_who.py` | WHO extract, GBD | Appendix 1, eTable 9 |
 | 12 | `gbd_trends.py`, `gbd_annual.py` | GBD annual and 2019/2023 files, location map, WHO extract | `gbd_trends/G1`–`G7` |
-| 13 | `gbd_expected.py`, `gbd_counterfactual.py`, `gbd_expected_sensitivity.py` | GBD annual files, location map | observed vs expected trends (`G10`–`G12`; figure 3; table S11) |
+| 13 | `gbd_expected.py`, `gbd_counterfactual.py`, `gbd_expected_sensitivity.py` | GBD annual files, location map | observed vs expected trends (`G10`–`G12`; Figure 3; Appendix 1, eTable 11) |
 | 14 | `gbd_trend_checks.py` | GBD files, Statistics Canada | consistency checks of the GBD files (log only) |
-| 15 | `gbd_trend_figdata.py`, `figure1b_population.py`, `derive_figure_data.py` | outputs above | numeric series for figures 1–4 and S1 |
+| 15 | `gbd_trend_figdata.py`, `figure1b_population.py`, `derive_figure_data.py` | outputs above | numeric series for Figures 1–4 and Appendix 1, eFigure |
 
 The data package README maps each output file to the tables, figures, and text it supports, and `Research_Data/Data_dictionary.csv` defines every field.
 
@@ -84,12 +84,12 @@ The data package README maps each output file to the tables, figures, and text i
 The code was run on a clean copy of the two packages, with the restricted files placed as described. Results:
 - 48 of 49 output files were byte-for-byte identical to the published files in `Research_Data/results`.
 - The remaining file (`figdata/Figure1B_standardised_rates.csv`) agreed to within 3 × 10⁻¹⁴ (floating-point rounding).
-- All 146 numbers checked in the manuscript, appendix, and covering letter were identical.
+- All 103 numbers checked in the manuscript and Appendix 1 were identical.
 - The three analysis datasets supplied in `Research_Data/analysis_data` were rebuilt byte for byte (`output/prepared`).
 
 If a provider has revised its data since the study downloads, re-downloaded files can give slightly different results; the checksums in `DOWNLOAD_INSTRUCTIONS.md` identify the files used.
 
 ## Licence
 
-**[TO CONFIRM by the authors and their institution]** Proposed licence: MIT for the code in this repository, which was written for this study. The repository contains no third-party code. Data are not covered by the code licence; see `Research_Data/README.md`.
+The authors and their institution have not yet chosen a licence for this code (see `LICENSE_TO_CONFIRM.txt`). The repository contains no third-party code. The terms of use of the data are given in `Research_Data/README.md`.
 
