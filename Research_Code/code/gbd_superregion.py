@@ -5,9 +5,9 @@ import numpy as np, pandas as pd
 locmap, cells_path, out = sys.argv[1:4]
 mapping = pd.read_csv(locmap, encoding='utf-8-sig').set_index('location_id').super_region
 cl = pd.read_csv(cells_path, low_memory=False)
-cl = cl[(cl.location_name != 'Global') & (cl.scenario != 'Canada 2019 fixed') & (cl.year == 2023)].copy()
+cl = cl[(cl.location_name != 'Global') & cl.scenario.isin(['Canada relative', 'Canada additive', 'Danish M05', 'Danish M06']) & (cl.year == 2023)].copy()
 cl['super_region'] = cl.location_id.map(mapping)
-print('unmapped locations:', cl[cl.super_region.isna()].location_name.unique()[:10], cl.location_id.nunique())
+assert set(cl.location_id) == set(mapping.index) and len(mapping) == 204 and cl.super_region.notna().all() and cl.super_region.nunique() == 7, 'incomplete location map'
 base = cl[cl.scenario == 'Canada relative'].groupby('super_region').agg(cases=('cases', 'sum'), gbd_coded=('ra_deaths', 'sum'))
 ex = cl.pivot_table(index='super_region', columns='scenario', values='equivalent', aggfunc='sum')
 r = base.join(ex)

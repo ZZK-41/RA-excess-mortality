@@ -1,95 +1,60 @@
-# Analysis code: persistent excess mortality in people with rheumatoid arthritis and its under-recognition in cause-of-death statistics
+# Rheumatoid arthritis mortality analysis
 
-This repository contains the statistical analysis code for "Persistent excess mortality in people with rheumatoid arthritis is largely unrecognised in cause-of-death statistics: a multinational population-based study" (Zhao Z, et al.). The code covers data preparation, variable construction, all estimates, and the consistency checks used in the paper. It produces every number, table value, and plotted series from the raw inputs.
+This code compares excess all-cause deaths among people with rheumatoid arthritis (RA) with deaths attributed to RA as the underlying cause. It also estimates trends and the effects of four mortality profiles on years of life lost and disability-adjusted life-years (DALYs). All inputs are aggregate data.
 
-The data are distributed separately as Research_Data, the supplementary data file submitted with the manuscript. That package holds the open raw inputs, the analysis datasets, the published results, a data dictionary, and download instructions for third-party files that cannot be redistributed.
+## Run from a clean directory
 
-## What the analysis does
+The repository contains code only. See [Data access and input versions](DATA_ACCESS.md) for the source queries, file names, checksums and permitted-use guidance. Obtain third-party inputs directly. A separate aggregate data package and dictionary may be requested subject to provider terms. Reference results are needed only for the comparison step.
 
-1. **Canada (CCDSS, ages ≥40 years, fiscal years 2007–08 to 2023–24).**
-   - Expected deaths among people with RA = people with RA × whole-population mortality in the same year, sex, and 5-year age group.
-   - Excess deaths = observed − expected.
-   - Excess deaths are compared with deaths with ICD-10 M05–M06 as the underlying cause (Statistics Canada).
-   - 95% CIs come from Poisson simulation with a fixed seed (20261123).
-   - Rates are directly standardised to the 2007–09 age–sex distribution of people with RA. Changes are compared between 2007–09, 2017–19, and 2021–23.
-   - Conservative analysis: excess deaths per person are applied to GBD 2023 case numbers.
-   - Further analyses: provinces, the pandemic period, and a comparator of people without RA.
-2. **Europe.** The same comparison is made for France (SNDS, 2019), Denmark (national mortality atlas, M05 and M06, 2000–18), and Veneto, Italy (2012–20), using published counts and registered deaths from the WHO Mortality Database.
-3. **GBD 2023 trends (1990–2023).**
-   - Observed GBD RA deaths per person with RA are compared with the values expected had they changed in proportion to all-cause mortality.
-   - Locations are weighted by their RA cases.
-   - Rates are standardised to the global 2019 RA age–sex distribution.
-   - The comparison is made for the world, the seven super-regions, 11 high-income countries, and 204 countries.
-   - GBD RA deaths are also compared with registered deaths.
-4. **Global excess deaths and burden (ages 45–89 years, 2019 and 2023).**
-   - Four mortality profiles are applied to GBD 2023 populations: Canadian relative and additive profiles, and Danish M05 and M06 profiles.
-   - Excess years of life lost are added to GBD years lived with disability, giving recomposed DALYs.
+Use zsh and Python 3.14 with pandas 3.0.1 and NumPy 2.4.2. Run the following from the repository root. A virtual environment keeps the dependencies visible to `python3 -I`.
 
-
-## Requirements
-
-- Python 3.14 (tested; Python 3.11 or later should work).
-- pandas 3.0.1 and NumPy 2.4.2 (`pip install -r requirements.txt`).
-- zsh, for `run_all.sh` (default shell on macOS; available on Linux).
-- No other software and no internet access are needed at run time.
-
-Every script is run with `python3 -I` (isolated mode). Input paths are passed as arguments. The scripts read input files only as data.
-
-## Data layout
-
-Place the data package next to this repository (clone or unpack Research_Code, and unpack Research_Data beside it):
-
-```
-Research_Code/        this repository
-Research_Data/        data package
-  raw_open/           CCDSS, Statistics Canada, Eurostat, and French SNDS inputs (included)
-  raw_restricted/     GBD 2023, WHO Mortality Database, and Danish atlas files (download; see DOWNLOAD_INSTRUCTIONS.md)
-  analysis_data/      provincial panel, GBD location map, WHO extract
-  results/            published outputs used in the manuscript
+```sh
+cd Research_Code
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+zsh run_all.sh --check-inputs
+zsh run_all.sh output
 ```
 
-All paths are set in `config.sh`, relative to this folder. To use another location, set `DATA`, `RESTRICTED`, or a single input variable (for example `GBD_ANNUAL=/path/to/files ./run_all.sh`).
+The default layout places `Research_Data/` **beside** `Research_Code/`, inside the checkout. To keep data outside the checkout, set `export DATA=/absolute/path/to/Research_Data` before both commands. Relative paths in [config.sh](config.sh) and the output argument resolve from `Research_Code/`. Use a fresh output directory. The runner stops on errors and records each script's output under `logs/`. No network connection is needed during analysis.
 
-## Running the analysis
+- `--check-inputs` checks Python imports, file presence, readability and nonzero size. It reports any fallback inputs. It does not verify file contents.
+- `prepared/` contains the provincial panel, location map, registered death counts and restricted GBD intermediates. The four profiles span 29,520 rows including the global aggregate. The analyses use 204 countries and territories, excluding the aggregate to prevent double counting.
+- `final/`, `display/`, `gbd_trends/` and `figdata/` contain numeric results. Figure outputs are data series, with no image rendering step.
 
+## Result guide
+
+File names below are relative to the output directory. Prefixes such as `T3` and `G11` refer to files, independently of display numbering.
+
+| Analysis | Files and interpretation |
+|---|---|
+| Canada, ages ≥40, fiscal years 2007–08 to 2023–24 (Table 1) | `display/table_values.json` → `table1` for pooled and 2023 estimates by age and sex. For the restricted 2023 row use `final/conservative_5yr.json` → `2023_ge40` with the restricted row of `figdata/Figure2_ratios.csv`. |
+| Annual estimates (eTable 2, Figure 1A) | `figdata/Figure1_canada_annual.csv` for counts, shares and ratio intervals, `display/std_certified_vs_excess.csv` for standardised rates, `final/T3_canada_standardised_annual.csv` for standardised rate ratios (SRRs). Add `figdata/Figure1_gbd_canada_annual.csv`, ages ≥40, limited to 2007–2023. |
+| Period changes (eTable 3, Figure 1B) | `display/std_change_periods.json` simulates all three death counts. Use `gbd_trends/G6_numbers.json` and `G7_canada_gbd_ccdss_weights.csv` for GBD. Subtract 100 from each `figdata/Figure1B_*` index for percentage change from the 2007–09 mean. The 2023 endpoint differs from the 2021–23 mean. |
+| Age composition and pandemic (eTables 4–5) | `display/TableS4_age_share.csv` and `logs/age_shift.log` for reweighting. `final/T3_*.csv`, `T3b_*.csv`, `T3c_*.csv` and `extra_numbers.json` for SRRs, trends, bootstrap contrasts and additional deaths. |
+| Provinces, ages ≥50 (eTable 6) | `final/T4_provinces_50plus.csv` and `final/key_numbers.json` → `provinces`. `logs/build_provincial_panel.log` reports 2023–24 coverage and the median standard error across adjacent complete years at ages ≥80. |
+| European comparisons and modelled range (eTable 7, Figure 2) | `final/T5_international.csv` for cohort counts and excess estimates, `display/table_values.json` for Danish rate ratios, `figdata/Figure2_ratios.csv` for registered denominators and intervals. Select the pooled and 2023 Canada rows for all ages ≥40, the restricted 2023 estimate, four European rows and the world range. Plot the four world ratios from `final/T6_global_45_89.csv` for 2023. |
+| Canadian sensitivities (eTable 8) | `final/T1_canada_annual_excess_vs_coded.csv` → `excess_vs_nonra` divided by `coded_statcan` for the alternate comparator. `final/conservative_5yr.json` and `display/last_numbers.json` give the five-year age-by-sex estimates. Divide `final/T6b_*.csv` modelled excess by the matching `45_89` certified count from `conservative_5yr.json`. |
+| Registered deaths and GBD (eTables 9–10) | `display/gbd_vs_who_registered.csv` and `gbd_trends/G1_*.csv`. WHO counts cover all ages, GBD ages ≥20. Annual changes use successive available log counts. Australia has 19 observations in 2000–19, with 2005 absent. The separate Canadian check at ages ≥40 uses changes in counts in `logs/gbd_trend_checks.log`. |
+| Observed and expected trends (eTable 11, Figure 3) | `gbd_trends/G10_*.json`, `G11_*.csv`, `G12_expected_sensitivity.json` and `figdata/Figure3_gbd_observed_expected.csv`. Convert percentage deviations (`obs_over_exp*` and `observed_vs_expected`) to ratios with `1 + value/100`. Subtract 100 from figure indices. The world series uses seven super-regions from 1990 and 204 countries and territories for the country comparison from 2000. |
+| Regional profiles (eTable 12, eFigure) | `final/T7_superregion_2023.csv` or `figdata/FigureS1_superregions.csv`. Use all four `ratio_*` profile columns, their minimum and maximum, and `coded_per_1000_cases`. |
+| Burden (eTable 13, Figure 4) | `display/canada_daly_ge40.json` for Canada including intervals. Use `final/T6_global_45_89.csv` for both years and `figdata/Figure4_dalys_world.csv` for 2023. Keep years lived with disability fixed and replace GBD years of life lost with excess years of life lost. Display thousands for Canada and millions worldwide. |
+
+## Interpretation and reproducibility
+
+- Year denotes the start of the Canadian fiscal year and the corresponding calendar year for cause-of-death and GBD counts. Expected deaths use whole-population mortality in each age, sex and year cell. The primary denominator is registered M05–M06 deaths. Canadian standardisation uses the 2007–09 RA distribution. GBD trend comparisons use the global 2019 RA distribution at ages ≥40.
+- Canadian ratio intervals use 20,000 Poisson draws with seed 20261123. Excess and SMR intervals use the Poisson variance of observed deaths with expected deaths fixed. Period changes use 5,000 simulations and pandemic SRR contrasts use 4,000 bootstrap draws. `T1` and `T2` contain intermediate 10,000-draw intervals. Use the display sources above for the 20,000-draw intervals. The auxiliary `std_change` in `table_values.json` holds non-RA deaths fixed.
+- Restricted estimates multiply each five-year age-by-sex excess rate by the matching GBD case count, pooling ages ≥90. The aggregate-band `T2` diagnostic and the ages ≥20 GBD denominators in `canada_yll_trend.json` are separate calculations.
+- In `T5`, `coded` uses the 2019 GBD estimate at ages ≥20 for France and Denmark. Figure 2 uses WHO counts for France (2019) and Denmark (2000–18, annual mean). Veneto uses the cohort count. European ratio intervals combine a normal approximation for excess deaths with Poisson draws for attributed deaths. The four global profiles define a scenario range. No confidence interval is assigned to this range.
+- For 2000–23, `G10_counterfactual.json` → `superregion_units` → `2000_2023` measures the change between two points on the expected series anchored in 1990. The `country_units` comparison constructs expected rates from the 2000 observations. Re-anchoring the super-region series in 2000 would answer a different question. The two series have different starting assumptions.
+
+## Compare against a reference package
+
+```sh
+python3 -I check_against_published.py output "${DATA:-../Research_Data}/results"
 ```
-./run_all.sh output
-python3 -I check_against_published.py output ../Research_Data/results
-```
 
-`run_all.sh` runs the steps below in order. It stops at the first error and writes one log per step to `output/logs/`. On a laptop it takes about 70 seconds.
+This requires the complete reference set, including the optional GBD age-standardised export for `global_asr`. The checker compares 49 CSV/JSON files and three prepared CSVs. It reports byte matches, numerical matches within relative tolerance 1e-9, and a specific correction in older references separately. In the Veneto row of `Figure2_ratios.csv`, `gbd_deaths` and `ratio_vs_gbd` are empty because no GBD comparison was made. Older files copied `certified` and `ratio` into those two fields. The checker verifies that exact duplication and checks all remaining values. Missing inputs or other discrepancies give a nonzero exit status. A supplied map or WHO extract can match without having been rebuilt.
 
-| Step | Script | Inputs | Outputs |
-|---|---|---|---|
-| 1 | `prepare/build_provincial_panel.py` | CCDSS export | `prepared/provincial_panel.csv` |
-| 2 | `prepare/build_gbd_cells.py` | GBD 2019/2023 files, CCDSS export, Danish atlas age-specific file | `prepared/gbd_cells_profiles.csv.gz` (GBD cells with the four profiles) |
-| 3 | `prepare/build_location_map.py` | GBD tool hierarchy and labels (or the supplied map) | `prepared/gbd_location_map.csv` |
-| 4 | `who_ra_deaths.py` | WHO raw files (or the supplied extract) | `prepared/who_ra_underlying_deaths.csv` |
-| 5 | `final_analysis.py` | CCDSS, panel, Statistics Canada, GBD 2019/2023, cells, France and Eurostat, Danish atlas | `final/T1`–`T6b`, `key_numbers.json` |
-| 6 | `gbd_superregion.py` | location map, cells | `final/T7_superregion_2023.csv` |
-| 7 | `std_certified.py`, `std_change_periods.py` | CCDSS, Statistics Canada | standardised series and period changes (`display/`) |
-| 8 | `conservative_5yr.py`, `conservative_ci.py` | CCDSS, Statistics Canada, GBD | conservative estimate and its CI |
-| 9 | `canada_yll_trend.py`, `canada_daly_table.py` | CCDSS, Statistics Canada, GBD | Canadian YLLs and DALYs |
-| 10 | `figure_data.py`, `table_values.py`, `display_tables.py`, `last_numbers.py`, `extra_numbers.py`, `age_shift.py` | outputs above | numbers for the text, Table 1, and the Appendix 1 eTables |
-| 11 | `gbd_vs_who.py` | WHO extract, GBD | Appendix 1, eTable 9 |
-| 12 | `gbd_trends.py`, `gbd_annual.py` | GBD annual and 2019/2023 files, location map, WHO extract | `gbd_trends/G1`–`G7` |
-| 13 | `gbd_expected.py`, `gbd_counterfactual.py`, `gbd_expected_sensitivity.py` | GBD annual files, location map | observed vs expected trends (`G10`–`G12`; Figure 3; Appendix 1, eTable 11) |
-| 14 | `gbd_trend_checks.py` | GBD files, Statistics Canada | consistency checks of the GBD files (log only) |
-| 15 | `gbd_trend_figdata.py`, `figure1b_population.py`, `derive_figure_data.py` | outputs above | numeric series for Figures 1–4 and Appendix 1, eFigure |
-
-The data package README maps each output file to the tables, figures, and text it supports, and `Research_Data/Data_dictionary.csv` defines every field.
-
-## Reproduction check
-
-The code was run on a clean copy of the two packages, with the restricted files placed as described. Results:
-- 48 of 49 output files were byte-for-byte identical to the published files in `Research_Data/results`.
-- The remaining file (`figdata/Figure1B_standardised_rates.csv`) agreed to within 3 × 10⁻¹⁴ (floating-point rounding).
-- All 103 numbers checked in the manuscript and Appendix 1 were identical.
-- The three analysis datasets supplied in `Research_Data/analysis_data` were rebuilt byte for byte (`output/prepared`).
-
-If a provider has revised its data since the study downloads, re-downloaded files can give slightly different results; the checksums in `DOWNLOAD_INSTRUCTIONS.md` identify the files used.
-
-## Licence
-
-The authors and their institution have not yet chosen a licence for this code (see `LICENSE_TO_CONFIRM.txt`). The repository contains no third-party code. The terms of use of the data are given in `Research_Data/README.md`.
-
+No software licence is specified. Third-party data remain subject to the source terms. Keep data, logs and outputs outside public version control.

@@ -68,7 +68,7 @@ for loc in sorted(countries):
     per.append(dict(location_id=loc, location=lm.set_index('location_id').loc[loc, 'location_name'], super_region_id=srmap[loc], obs=o, exp=e,
                     obs_over_exp=100*((1 + o/100)/(1 + e/100) - 1), cases_2023=cty.xs((loc, 2023), level=['location_id', 'year']).c.sum()))
 per = pd.DataFrame(per); per.to_csv(out/'G11_country_observed_expected_2000_2023.csv', index=False)
-# ---------------- table S9
+# ---------------- location-specific changes (obs_over_exp fields are percentage deviations from 1)
 tab = []
 for loc in [1] + SR + HI11:
     s = world if loc == 1 else series([loc], 1990, an)

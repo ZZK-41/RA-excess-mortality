@@ -14,7 +14,6 @@ for a, b in [('d1', 'Counts of mortality with the condition'), ('n1', 'Populatio
 c5 = t[(t.Geography == 'Canada') & (t['Age group type'] == '5 Year') & t.Sex.isin(['Females', 'Males'])].copy()
 c5['age'] = c5['Age group'].str.extract(r'^(\d+)').astype(int); c5['year'] = c5['Fiscal year'].str[:4].astype(int); c5 = c5[c5.age >= 40].copy()
 c5['sex'] = c5.Sex.map({'Females': 'Female', 'Males': 'Male'}); c5['N'] = c5.n1 + c5.n0; c5['mpop'] = (c5.d1 + c5.d0)/c5.N; c5['E'] = c5.n1*c5.mpop
-w = c5[c5.year.between(2007, 2009)].groupby(['age', 'sex']).n1.sum(); w = (w/w.sum()).rename('w').reset_index(); c5 = c5.merge(w, on=['age', 'sex'])
 sc = pd.read_csv(io.BytesIO(zipfile.ZipFile(statcan).read('13100150.csv')), low_memory=False)
 sc = sc[sc['Cause of death (ICD-10)'].isin(['Seropositive rheumatoid arthritis [M05]', 'Other rheumatoid arthritis [M06]'])]
 amap = {f'{a} to {a+4} years': a for a in range(40, 90, 5)} | {'90 years and over': 90}
@@ -31,16 +30,6 @@ def summ(d, label, group):
 # ---- Figure 1: annual series
 f1 = pd.DataFrame([summ(g, str(y), 'year') | dict(year=y, people_ra=g.n1.sum()) for y, g in c5.groupby('year')])
 f1.to_csv(out/'Figure1_canada_annual.csv', index=False)
-# ---- Figure S1: age-sex-standardised rates per 1000 people with RA (2007-09 weights), indexed to 2007-09
-rows = []
-for y, g in c5.groupby('year'):
-    cr = 1000*(g.w*g.C/g.n1).sum(); vc = 1e6*(g.w**2*g.C/g.n1**2).sum()
-    ex = 1000*(g.w*(g.d1/g.n1 - g.mpop)).sum(); ve = 1e6*(g.w**2*g.d1/g.n1**2).sum()
-    rows.append(dict(year=y, certified_rate=cr, certified_lo=cr - Z*np.sqrt(vc), certified_hi=cr + Z*np.sqrt(vc), excess_rate=ex, excess_lo=ex - Z*np.sqrt(ve), excess_hi=ex + Z*np.sqrt(ve)))
-s1 = pd.DataFrame(rows)
-for k in ['certified', 'excess']:
-    base = s1[s1.year.between(2007, 2009)][f'{k}_rate'].mean()
-    for col in [f'{k}_rate', f'{k}_lo', f'{k}_hi']: s1[col.replace('rate', 'index') if col.endswith('rate') else col + '_index'] = 100*s1[col]/base
 # ---- Figure 2: ratio of excess to certified deaths
 f2 = [summ(c5, 'All ages ≥40 years', 'Canada, 2007–23 pooled')]
 for lab, (lo_, hi_) in {'40–64 years': (40, 65), '65–79 years': (65, 80), '≥80 years': (80, 200)}.items():
@@ -68,15 +57,17 @@ for _, rr in t5.iterrows():
     if 'France' in rr.setting: C, yrs, lab, grp = fr_c, 1, 'SNDS, 2019', 'France'
     elif 'M05' in rr.setting: C, yrs, lab, grp = float(dk.M05_M06.sum()), len(dk), 'Hospital-coded M05, 2000–18', 'Denmark'
     elif 'M06' in rr.setting: C, yrs, lab, grp = float(dk.M05_M06.sum()), len(dk), 'Hospital-coded M06, 2000–18', 'Denmark'
-    else: C, yrs, lab, grp = float(rr.coded), 1, 'Prevalent cohort, 2012–20', 'Veneto, Italy'
+    elif 'Veneto' in rr.setting: C, yrs, lab, grp = float(rr.coded), 1, 'Prevalent cohort, 2012–20', 'Veneto, Italy'
+    else: raise ValueError(f'Unknown setting: {rr.setting}')
+    # In Veneto, coded is a cohort count. There is no separate GBD comparator.
+    has_gbd = grp in ('France', 'Denmark')
     rng = np.random.default_rng(SEED); e = rng.normal(rr.excess, (rr.excess_hi - rr.excess_lo)/(2*Z), B); cc = np.maximum(rng.poisson(C, B), 1)/yrs
     q = e/cc; f2.append(dict(group=grp, label=lab, deaths=rr.deaths, expected=rr.expected, excess=rr.excess, excess_lo=rr.excess_lo, excess_hi=rr.excess_hi, smr=rr.smr,
                              certified=C/yrs, ratio=rr.excess/(C/yrs), lo=float(np.quantile(q, .025)), hi=float(np.quantile(q, .975)), share_pct=100*(C/yrs)/rr.excess,
-                             gbd_deaths=rr.coded, ratio_vs_gbd=rr.ratio, kind='ci'))
+                             gbd_deaths=rr.coded if has_gbd else np.nan, ratio_vs_gbd=rr.ratio if has_gbd else np.nan, kind='ci'))
 t6 = pd.read_csv(resdir/'T6_global_45_89.csv'); g23 = t6[t6.year == 2023]
 f2.append(dict(group='World, 2023 (modelled)', label='Ages 45–89 years, 204 locations', excess=g23.modelled_excess.median(), excess_lo=g23.modelled_excess.min(), excess_hi=g23.modelled_excess.max(),
                certified=g23.gbd_coded.iloc[0], ratio=np.nan, lo=g23.ratio.min(), hi=g23.ratio.max(), kind='range'))
 f2 = pd.DataFrame(f2); f2.to_csv(out/'Figure2_ratios.csv', index=False)
 pd.set_option('display.width', 220); pd.set_option('display.max_columns', 30)
 print(f2[['group', 'label', 'excess', 'certified', 'ratio', 'lo', 'hi', 'share_pct']].round(2).to_string(index=False))
-print(s1.round(3).to_string(index=False))

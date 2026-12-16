@@ -37,6 +37,8 @@ for yr in sorted(df.year.unique()):
 S = pd.DataFrame(rows).set_index('year')
 for c in S.columns: S[c + '_idx'] = 100*S[c]/S.loc[1990, c]
 S.to_csv(out/'G10_world_observed_vs_expected_1990_2023.csv')
+# Period changes below use the 1990-anchored expected series throughout,
+# including the change between 2000 and 2023. Country estimates reset the base.
 pc = lambda col, a_, b_: float(100*(S.loc[b_, col]/S.loc[a_, col] - 1))
 res = {'superregion_units': {f'{a_}_{b_}': {c: pc(c, a_, b_) for c in ['observed', 'expected', 'allcause', 'observed_fixed1990', 'expected_fixed1990']}
                              for a_, b_ in [(1990, 2023), (1990, 2019), (2000, 2023)]}}

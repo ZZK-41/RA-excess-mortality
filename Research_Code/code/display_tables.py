@@ -16,7 +16,7 @@ def ratio_ci_general(ex, ex_lo, ex_hi, c, c_lo=None, c_hi=None, poisson_c=False)
     else: cc = np.exp(rng.normal(np.log(c), (np.log(c_hi) - np.log(c_lo))/(2*Z), B))
     r = e/cc; return float(np.quantile(r, .025)), float(np.quantile(r, .975))
 K = {}
-# ---------------- Canada annual series (Figure 1, Table S1)
+# ---------------- Canada annual series
 t1 = pd.read_csv(res/'T1_canada_annual_excess_vs_coded.csv')
 ci = t1.apply(lambda r: ratio_ci(r.deaths, r.expected, r.coded_statcan), axis=1, result_type='expand'); t1['ratio_lo'], t1['ratio_hi'] = ci[0], ci[1]
 t1['share_pct'] = 100*t1.coded_statcan/t1.excess; t1['share_lo'] = 100/t1.ratio_hi; t1['share_hi'] = 100/t1.ratio_lo
@@ -35,13 +35,14 @@ for lab, yrs in [('2007-09', [2007, 2008, 2009]), ('2010-12', [2010, 2011, 2012]
     s = t1[t1.year.isin(yrs)]; K[f'share_{lab}'] = float(100*s.coded_statcan.sum()/s.excess.sum())
 K['coded_per_1000'] = {int(y): float(1000*c/n) for y, c, n in zip(t1.year, t1.coded_statcan, t1.people_ra)}
 K['excess_per_1000'] = {int(y): float(v) for y, v in zip(t1.year, t1.excess_per_1000)}
-# ---------------- Canada 2023 by age and sex (Table 1, Figure 2)
+# ---------------- Canada 2023 by age and sex
 t2 = pd.read_csv(res/'T2_canada_by_age_sex_2019_2023.csv')
 ci = t2.apply(lambda r: ratio_ci(r.deaths, r.expected, r.coded_statcan) if r.coded_statcan > 0 else (np.nan, np.nan), axis=1, result_type='expand')
 t2['ratio_lo'], t2['ratio_hi'] = ci[0], ci[1]
 cons = json.load(open(res/'conservative_5yr.json'))
 K['conservative'] = cons
-# ---------------- International (Table 2, Figure 2)
+# ---------------- Auxiliary comparisons against GBD for France and Denmark.
+# For registered deaths use Figure2_ratios.csv.
 t5 = pd.read_csv(res/'T5_international.csv')
 rows = []
 for _, r in t5.iterrows():
@@ -49,7 +50,7 @@ for _, r in t5.iterrows():
     else: lo, hi = ratio_ci_general(r.excess, r.excess_lo, r.excess_hi, r.coded, r.coded_lo, r.coded_hi)
     rows.append(r.to_dict() | dict(ratio_lo_combined=lo, ratio_hi_combined=hi))
 t5 = pd.DataFrame(rows)
-# ---------------- Global (Figure 3, Table 2)
+# ---------------- Global excess deaths and DALYs
 t6 = pd.read_csv(res/'T6_global_45_89.csv'); t6['gbd_yll_share'] = t6.gbd_yll/t6.daly_gbd
 K['global_2023'] = t6[t6.year == 2023].set_index('scenario')[['cases', 'gbd_coded', 'modelled_excess', 'ratio', 'gbd_yll', 'gbd_yld', 'excess_yll', 'daly_gbd', 'daly_with_excess', 'daly_ratio', 'yll_share_with_excess', 'gbd_yll_share', 'share_80_89']].to_dict('index')
 K['global_2019'] = t6[t6.year == 2019].set_index('scenario')[['modelled_excess', 'ratio', 'daly_ratio']].to_dict('index')
@@ -71,6 +72,7 @@ p = g.pivot_table(index=['sex_name', 'age'], columns='measure_name', values='val
 p['ypd'] = p['YLLs (Years of Life Lost)']/p['Deaths']
 s = c5[c5.year == 2023].merge(p[['sex', 'age', 'ypd', 'Prevalence']], on=['sex', 'age'])
 yll = json.load(open(res/'canada_yll_trend.json'))
+# This diagnostic has a 20+ GBD denominator. Use canada_daly_ge40.json for ages 40+.
 K['canada_yll'] = yll | dict(conservative_excess_yll=float((s.ex/s.n1*s.Prevalence*s.ypd).sum()))
 K['canada_yll']['conservative_daly_ratio'] = (yll['gbd_yld_20plus'] + K['canada_yll']['conservative_excess_yll'])/yll['gbd_daly_20plus']
 K['canada_yll']['excess_yll_per_excess_death'] = yll['excess_yll_2023']/yll['excess_deaths_2023']

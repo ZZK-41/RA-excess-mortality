@@ -1,4 +1,4 @@
-"""Values for the Canadian table, the European comparisons (table S7), and remaining text numbers. Args: ccdss_raw statcan_zip atlas_dir who_csv t5_csv out_json"""
+"""Canadian and European mortality estimates. Args: ccdss_raw statcan_zip atlas_dir who_csv t5_csv out_json"""
 import sys, io, json, zipfile
 import numpy as np, pandas as pd
 ccdss, statcan, atlas, whocsv, t5p, out = sys.argv[1:7]; Z = 1.959964; B = 20000; SEED = 20261123
@@ -29,7 +29,8 @@ for per, yrs in [('2023', [2023]), ('2007-23', list(range(2007, 2024)))]:
     d = c5[c5.year.isin(yrs)]
     K['table1'][per] = {'All ≥40': row(d), '40–64': row(d[d.age < 65]), '65–79': row(d[(d.age >= 65) & (d.age < 80)]), '≥80': row(d[d.age >= 80]),
                         'Women': row(d[d.sex == 'Women']), 'Men': row(d[d.sex == 'Men'])}
-# standardised rates: % change 2007-09 -> 2021-23 with simulation CIs
+# Auxiliary simulation holding non-RA deaths fixed. For period comparisons
+# with all three counts simulated, use std_change_periods.json.
 rng = np.random.default_rng(SEED); Bs = 5000
 def std(g, D1, C):
     return (1000*(g.w.values*C/g.n1.values)).sum(), (1000*(g.w.values*(D1/g.n1.values - (D1 + g.d0.values)/g.N.values))).sum()

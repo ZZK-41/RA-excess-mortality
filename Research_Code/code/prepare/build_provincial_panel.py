@@ -6,7 +6,7 @@ with RA in the same stratum, summed over the province-years 2007-08 to 2009-10 t
 Usage: python3 -I build_provincial_panel.py <ccdss_csv> <out_csv>
 """
 import sys, io
-import pandas as pd
+import numpy as np, pandas as pd
 
 src, out = sys.argv[1:3]
 raw = open(src, encoding='latin-1').read().splitlines()
@@ -33,4 +33,24 @@ for k in ['d_ra', 'd_nonra', 'n_ra', 'n_nonra', 'weight']:
     panel[k] = panel[k].astype(int)
 assert len(panel) == 540 and panel.weight.notna().all()
 panel.to_csv(out, index=False)
+
+# Coverage uses the released both-sex life-course counts, including provinces
+# with suppressed sex-specific mortality cells in the last fiscal year.
+coverage = t[(t.year == 2023) & (t.Sex == 'Both sexes') & (t['Age group type'] == 'Life course')
+             & t['Age group'].isin(['50–64', '65–79', '80+'])]
+counts = coverage.groupby('Geography').n_ra.sum(min_count=3)
+share = counts.loc[panel.geography.unique()].sum(skipna=False) / counts.loc['Canada']
+assert np.isfinite(share)
+print(f'Coverage of national RA counts, ages >=50, FY2023-24: {100*share:.3f}%')
+
+# Poisson SE of the change in the sex-standardised excess rate at ages 80+.
+# Compare consecutive complete years within a province only.
+older = panel[panel.older]
+keys = [older.geography, older.year]
+weights = older.weight / older.weight.groupby(keys).transform('sum')
+p = older.n_ra / (older.n_ra + older.n_nonra)
+variance = (weights * (1 - p))**2 * (older.d_ra / older.n_ra**2 + older.d_nonra / older.n_nonra**2)
+annual = variance.groupby(keys).sum().unstack('year').reindex(columns=range(2010, 2024))
+se = 1000 * np.sqrt(annual + annual.shift(axis=1))
+print(f'Median SE of adjacent annual changes, ages >=80, per 1000: {np.nanmedian(se):.3f} ({se.count().sum()} pairs)')
 print('provincial panel:', len(panel), 'rows;', panel.groupby('geography').year.nunique().to_dict())

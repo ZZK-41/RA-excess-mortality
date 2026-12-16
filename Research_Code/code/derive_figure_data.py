@@ -4,7 +4,7 @@ Args: results_dir out_dir
   Figure1B_gbd_canada_index.csv    GBD RA deaths per GBD case, Canada, standardised to surveillance 2007-09 weights (from G7)
   Figure4_dalys_world.csv          2023 rows of T6_global_45_89.csv
   FigureS1_superregions.csv        T7_superregion_2023.csv
-  TableS4_provinces.csv            T4_provinces_50plus.csv (appendix table S6)"""
+  TableS4_provinces.csv            T4_provinces_50plus.csv (provincial estimates)"""
 import sys
 from pathlib import Path
 import pandas as pd

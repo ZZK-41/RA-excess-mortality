@@ -29,6 +29,8 @@ c5['age'] = c5['Age group'].str.extract(r'^(\d+)').astype(int); c5['year'] = c5[
 c5['sex'] = c5.Sex.map({'Females': 'Women', 'Males': 'Men'})
 c5 = c5[c5.age >= 40].copy()
 assert c5[['d1', 'n1', 'd0', 'n0']].notna().all().all(), 'cells at ages >=40 must be complete'
+assert set(c5.year) == set(range(2007, 2024)), 'expected CCDSS fiscal years 2007-08 through 2023-24'
+assert set(c5.age) == set(range(40, 91, 5)) and not c5.duplicated(['year', 'age', 'sex']).any()
 assert c5.groupby('year').size().eq(22).all()          # 11 age groups (40-44 ... 90+) x 2 sexes
 c5['N'] = c5.n1 + c5.n0; c5['mpop'] = (c5.d1 + c5.d0) / c5.N
 c5['E'] = c5.n1 * c5.mpop; c5['E0'] = c5.n1 * c5.d0 / c5.n0
@@ -61,6 +63,8 @@ def excess_row(s):
     return dict(people_ra=s.n1.sum(), deaths=D, expected=E, excess=ex, excess_lo=ex - Z*np.sqrt(D), excess_hi=ex + Z*np.sqrt(D),
                 smr=D/E, smr_lo=(D - Z*np.sqrt(D))/E, smr_hi=(D + Z*np.sqrt(D))/E,
                 excess_vs_nonra=D - s.E0.sum(), excess_per_1000=1000*ex/s.n1.sum(), prevalence_pct=100*s.n1.sum()/s.N.sum())
+# Intermediate draws also advance the random stream used for the pandemic bootstrap.
+# Reported ratios use the separate 20,000-draw intervals in table_values.py and figure_data.py.
 def ratio_ci(D, E, C):
     sim = (rng.poisson(D, B) - E) / np.maximum(rng.poisson(C, B), 1)
     return float(np.quantile(sim, 0.025)), float(np.quantile(sim, 0.975))
@@ -92,6 +96,8 @@ for yr in [2019, 2023]:
             if r['coded_statcan'] > 0: r['ratio_lo'], r['ratio_hi'] = ratio_ci(r['deaths'], r['expected'], r['coded_statcan'])
             rows.append(r)
 byage = pd.DataFrame(rows)
+# Aggregate-band diagnostic only. The restricted estimates use individual five-year
+# sex strata in conservative_5yr.py, conservative_ci.py and last_numbers.py.
 byage['conservative_excess'] = byage.excess / byage.people_ra * byage.gbd_people_ra      # excess per CCDSS case x GBD case count
 byage['conservative_ratio'] = byage.conservative_excess / byage.coded_statcan
 byage.to_csv(out/'T2_canada_by_age_sex_2019_2023.csv', index=False)
@@ -110,7 +116,6 @@ for b in AGEB:
         disp = max(1, (W*res**2).sum()/(len(a)-2)); sb = np.sqrt(np.linalg.inv(A)[1, 1]*disp)
         tr.append(dict(ages=b, measure='SRR % change per year, 2010-19', est=scale*beta[1], lo=scale*(beta[1]-Z*sb), hi=scale*(beta[1]+Z*sb)))
     for col in ['gap', 'patient_rate', 'population_rate']:
-        sd = {'gap': None}
         v = a[col].values; X = np.c_[np.ones(len(a)), a.year - 2010]; beta = np.linalg.lstsq(X, v, rcond=None)[0]
         tr.append(dict(ages=b, measure=f'{col} change per year 2010-19 (OLS)', est=beta[1]))
 trend = pd.DataFrame(tr); trend.to_csv(out/'T3b_trend_2010_19.csv', index=False)
@@ -152,7 +157,6 @@ def het(est, lo, hi, log=False):
     mu = (w*e).sum()/w.sum(); Q = float((w*(e - mu)**2).sum()); return dict(Q=Q, df=len(e)-1, I2=max(0, (Q-(len(e)-1))/Q))
 K['provinces'] = dict(srr=het(prov.srr, prov.srr_lo, prov.srr_hi, True), pop=het(prov.excess_per_100k, prov.excess_per_100k_lo, prov.excess_per_100k_hi),
     spearman_prev_srr=float(prov.prevalence_std_pct.rank().corr(prov.srr.rank())), spearman_prev_pop=float(prov.prevalence_std_pct.rank().corr(prov.excess_per_100k.rank())))
-early = p[p.year <= 2015].groupby('geography').apply(lambda g: ((g.d_ra - g.E).sum()), include_groups=False)
 # ------------------------------------------------------------------ 5. France 2019, Denmark 2000-18, Veneto 2012-20
 t2 = pd.read_csv(f'{frdir}/france_snds_2019_table2.csv')
 def ej(path):
@@ -198,7 +202,7 @@ intl.loc[intl.coded_lo.notna(), 'ratio_lo_inclUI'] = intl.excess_lo/intl.coded_h
 intl.to_csv(out/'T5_international.csv', index=False)
 # ------------------------------------------------------------------ 6. global scenarios, ages 45-89
 cl = pd.read_csv(cells_path, low_memory=False)
-cl = cl[(cl.location_name != 'Global') & (cl.scenario != 'Canada 2019 fixed')].copy(); cl['age'] = cl.age_name.str.extract(r'^(\d+)').astype(int)
+cl = cl[(cl.location_name != 'Global') & cl.scenario.isin(['Canada relative', 'Canada additive', 'Danish M05', 'Danish M06'])].copy(); cl['age'] = cl.age_name.str.extract(r'^(\d+)').astype(int)
 ypd = (cl.groupby(['sex_name', 'age', 'year']).ylls.sum()/cl.groupby(['sex_name', 'age', 'year']).ra_deaths.sum()).rename('ypd').reset_index()
 cl = cl.merge(ypd, on=['sex_name', 'age', 'year']); cl['excess_yll'] = cl.equivalent*cl.ypd
 base = cl[cl.scenario == 'Canada relative']; rows = []

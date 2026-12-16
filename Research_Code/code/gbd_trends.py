@@ -10,7 +10,7 @@ import numpy as np, pandas as pd
 gbd_annual, gbd_2019_2023, locmap, whocsv, stdcsv, t3csv, out = sys.argv[1:8]; out = Path(out); out.mkdir(parents=True, exist_ok=True)
 def rz(path):
     z = zipfile.ZipFile(path); return pd.concat([pd.read_csv(io.BytesIO(z.read(n)), low_memory=False) for n in z.namelist() if n.endswith('.csv')])
-F = {k: rz(f'{gbd_annual}/IHME-GBD_2023_DATA-{v}-1.zip') for k, v in dict(P1A='04c719ed', P1B='d1117f20', P1C='f5ad253b', P1D='0e1e6620', P2E='6a682da3', P2F='80a09abe', P2G='4af37d63', P2H='532d5fea').items()}
+F = {k: rz(f'{gbd_annual}/IHME-GBD_2023_DATA-{v}-1.zip') for k, v in dict(P1A='04c719ed', P1B='d1117f20', P1C='f5ad253b', P1D='0e1e6620', P2F='80a09abe', P2G='4af37d63', P2H='532d5fea').items()}
 V = {k: rz(f'{gbd_2019_2023}/IHME-GBD_2023_DATA-{v}-1.zip') for k, v in dict(R23='aaf6002d', R19='c82898aa', A1923='8e54c028').items()}
 AGE40 = [13, 14, 15, 16, 17, 18, 19, 20, 30, 31, 32, 235]
 K = {}
@@ -89,10 +89,15 @@ K['canada_obs_change_2010_23'] = dict(A_obs_std=100*(obs.A_obs_std_pct[2023]/obs
                                       std_certified=100*(obs.std_certified_per_1000[2023]/obs.std_certified_per_1000[2010] - 1), std_pop=100*(obs.std_pop_mort_per_1000[2023]/obs.std_pop_mort_per_1000[2010] - 1))
 K['canada_obs_change_2007_23'] = dict(A_obs_std=100*(obs.A_obs_std_pct[2023]/obs.A_obs_std_pct[2007] - 1), srr_minus_1=100*(obs.srr_minus_1[2023]/obs.srr_minus_1[2007] - 1))
 # ---------- G5
-asr = F['P2E']; asr = asr[(asr.location_id == 1) & (asr.sex_id == 3)].pivot_table(index='year', columns='measure_id', values='val')
-K['global_asr'] = {'deaths_1990': asr.loc[1990, 1], 'deaths_2023': asr.loc[2023, 1], 'pct_deaths': 100*(asr.loc[2023, 1]/asr.loc[1990, 1] - 1),
-                   'prev_1990': asr.loc[1990, 5], 'prev_2023': asr.loc[2023, 5], 'pct_prev': 100*(asr.loc[2023, 5]/asr.loc[1990, 5] - 1),
-                   'pct_deaths_2000_23': 100*(asr.loc[2023, 1]/asr.loc[2000, 1] - 1)}
+# The auxiliary all-age age-standardised series is not an input to the age-specific analyses.
+asr_file = Path(gbd_annual) / 'IHME-GBD_2023_DATA-6a682da3-1.zip'
+if asr_file.is_file():
+    asr = rz(asr_file); asr = asr[(asr.location_id == 1) & (asr.sex_id == 3)].pivot_table(index='year', columns='measure_id', values='val')
+    K['global_asr'] = {'deaths_1990': asr.loc[1990, 1], 'deaths_2023': asr.loc[2023, 1], 'pct_deaths': 100*(asr.loc[2023, 1]/asr.loc[1990, 1] - 1),
+                       'prev_1990': asr.loc[1990, 5], 'prev_2023': asr.loc[2023, 5], 'pct_prev': 100*(asr.loc[2023, 5]/asr.loc[1990, 5] - 1),
+                       'pct_deaths_2000_23': 100*(asr.loc[2023, 1]/asr.loc[2000, 1] - 1)}
+else:
+    print('Optional age-standardised export absent: global_asr omitted from gbd_trend_numbers.json')
 glob20 = ra_annual[(ra_annual.measure_id == 1) & (ra_annual.metric_id == 1) & (ra_annual.location_id == 1) & (ra_annual.sex_id == 3) & (ra_annual.age_id == 37)].set_index('year')
 K['global_deaths_20plus'] = {int(y): [glob20.loc[y, 'val'], glob20.loc[y, 'lower'], glob20.loc[y, 'upper']] for y in [1990, 2000, 2010, 2019, 2023]}
 json.dump(K, open(out/'gbd_trend_numbers.json', 'w'), indent=1, default=float)

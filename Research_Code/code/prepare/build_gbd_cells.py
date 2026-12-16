@@ -18,9 +18,10 @@ FILES = sorted(['IHME-GBD_2023_DATA-aaf6002d-1.zip', 'IHME-GBD_2023_DATA-c82898a
 frames = []
 for f in FILES:
     z = zipfile.ZipFile(Path(gdir) / f)
-    for n in z.namelist():
-        if n.endswith('.csv'):
-            frames.append(pd.read_csv(io.BytesIO(z.read(n))))
+    members = [n for n in z.namelist() if n.endswith('.csv')]
+    if len(members) != 1:
+        raise ValueError(f'{f}: expected one CSV per query, found {len(members)}')
+    frames.append(pd.read_csv(io.BytesIO(z.read(members[0]))))
 g = pd.concat(frames, ignore_index=True)
 keys = ['cause_id', 'measure_id', 'metric_id', 'location_id', 'age_id', 'sex_id', 'year']
 assert not g.duplicated(keys).any()
@@ -67,16 +68,14 @@ for ident, col in [(10919, 'Danish M05'), (10920, 'Danish M06')]:
         t[t.id == 0][['sex_id', 'age_start', 'death_rate']].rename(columns={'death_rate': 'b'}), on=['sex_id', 'age_start'])
     rr[col] = rr.r / rr.b
     x = x.merge(rr[['sex_id', 'age_start', col]], on=['sex_id', 'age_start'], validate='many_to_one')
-assert x[['R', 'Danish M05', 'Danish M06', 'm', 'p']].notna().all().all()
+assert len(x) == 205 * 2 * 2 * 9, 'incomplete age-sex grid for the mortality profiles'
+assert x[['R', 'delta0', 'Danish M05', 'Danish M06', 'm', 'p', 'cases']].notna().all().all()
 parts = []
-for scenario in ['Canada relative', 'Canada additive', 'Danish M05', 'Danish M06', 'Canada 2019 fixed']:
+for scenario in ['Canada relative', 'Canada additive', 'Danish M05', 'Danish M06']:
     z = x.copy(); z['scenario'] = scenario
     if scenario == 'Canada relative': z['m1'] = z.m * z.R / (1 + z.p * (z.R - 1))
     elif scenario == 'Canada additive': z['m1'] = z.m + (1 - z.p) * z.delta0
-    elif scenario.startswith('Danish'): z['m1'] = z.m * z[scenario]
-    else:
-        v = c[c.year == 2019][['sex_id', 'age_start', 'R']].rename(columns={'R': 'R_fixed'})
-        z = z.merge(v, on=['sex_id', 'age_start'], validate='many_to_one'); z['m1'] = z.m * z.R_fixed / (1 + z.p * (z.R_fixed - 1))
+    else: z['m1'] = z.m * z[scenario]
     z['difference'] = z.m1 - z.m; z['equivalent'] = z.cases * z.difference; z['m0_implied'] = (z.m - z.p * z.m1) / (1 - z.p)
     assert (z.m1 > 0).all() and (z.m0_implied > 0).all()
     parts.append(z)
