@@ -1,10 +1,10 @@
-# Rheumatoid arthritis mortality analysis
+# Excess deaths among people with rheumatoid arthritis and deaths attributed to the disease: a repeated cross-sectional study
 
 This code compares excess all-cause deaths among people with rheumatoid arthritis (RA) with deaths attributed to RA as the underlying cause. It also estimates trends and the effects of four mortality profiles on years of life lost and disability-adjusted life-years (DALYs). All inputs are aggregate data.
 
 ## Run from a clean directory
 
-The repository contains code only. See [Data access and input versions](DATA_ACCESS.md) for the source queries, file names, checksums and permitted-use guidance. Obtain third-party inputs directly. A separate aggregate data package and dictionary may be requested subject to provider terms. Reference results are needed only for the comparison step.
+The repository contains code only. See [Data access and input versions](Research_Code/DATA_ACCESS.md) for the source queries, file names, checksums and permitted-use guidance. Obtain third-party inputs directly. A separate aggregate data package and dictionary may be requested subject to provider terms. Reference results are needed only for the comparison step.
 
 Use zsh and Python 3.14 with pandas 3.0.1 and NumPy 2.4.2. Run the following from the repository root. A virtual environment keeps the dependencies visible to `python3 -I`.
 
@@ -17,7 +17,7 @@ zsh run_all.sh --check-inputs
 zsh run_all.sh output
 ```
 
-The default layout places `Research_Data/` **beside** `Research_Code/`, inside the checkout. To keep data outside the checkout, set `export DATA=/absolute/path/to/Research_Data` before both commands. Relative paths in [config.sh](config.sh) and the output argument resolve from `Research_Code/`. Use a fresh output directory. The runner stops on errors and records each script's output under `logs/`. No network connection is needed during analysis.
+The default layout places `Research_Data/` **beside** `Research_Code/`, inside the checkout. To keep data outside the checkout, set `export DATA=/absolute/path/to/Research_Data` before both commands. Relative paths in [config.sh](Research_Code/config.sh) and the output argument resolve from `Research_Code/`. Use a fresh output directory. The runner stops on errors and records each script's output under `logs/`. No network connection is needed during analysis.
 
 - `--check-inputs` checks Python imports, file presence, readability and nonzero size. It reports any fallback inputs. It does not verify file contents.
 - `prepared/` contains the provincial panel, location map, registered death counts and restricted GBD intermediates. The four profiles span 29,520 rows including the global aggregate. The analyses use 204 countries and territories, excluding the aggregate to prevent double counting.
