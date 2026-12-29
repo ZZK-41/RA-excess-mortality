@@ -1,4 +1,4 @@
-"""Remaining numbers: pooled 2007-23 ratio with 95% CI; conservative (GBD case count) ratios by sex for 2019 and 2023;
+"""Pooled 2007-23 ratio with 95% CI; conservative (GBD case count) ratios by sex for 2019 and 2023;
 SRR 2010 vs 2019 standardised rates. Args: ccdss_raw statcan_zip gbd_dir t3_csv out_json"""
 import sys, io, json, zipfile
 import numpy as np, pandas as pd

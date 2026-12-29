@@ -17,7 +17,8 @@ NAMES = {1: 'Global', 64: 'High-income', 31: 'Central Europe, Eastern Europe, an
          71: 'Australia', 79: 'Finland', 67: 'Japan', 89: 'Netherlands', 93: 'Sweden', 95: 'United Kingdom', 102: 'United States of America'}
 HI11 = [71, 101, 78, 79, 80, 86, 67, 89, 93, 95, 102]
 key = ['location_id', 'sex_id', 'age_id', 'year']; cell = ['sex_id', 'age_id']
-# ---------------- annual data, 19 locations
+
+# Annual data, 19 locations
 ra = pd.concat([rz(f'{gbd_annual}/IHME-GBD_2023_DATA-{x}-1.zip') for x in ['04c719ed', 'd1117f20', 'f5ad253b']]).drop_duplicates(['measure_id', 'metric_id', 'location_id', 'sex_id', 'age_id', 'year'])
 pv = pd.concat([rz(f'{gbd_annual}/IHME-GBD_2023_DATA-d9e5f203-1.zip'), rz(f'{gbd_annual}/IHME-GBD_2023_DATA-a4d3c489-1.zip')]); pv = pv[pv.measure_id == 5]
 ac = rz(f'{gbd_annual}/IHME-GBD_2023_DATA-0e1e6620-1.zip')
@@ -46,7 +47,8 @@ for col in ['d', 'c']:
 fig = pd.concat({'World': world, 'High-income': hic, 'Canada': can}, names=['panel']).reset_index()
 base_ = fig.groupby('panel')['observed'].transform('first'); fig['observed_idx'] = 100*fig['observed']/base_
 fig['expected_idx'] = 100*fig['expected']/base_
-# ---------------- 204 countries, 2000 and 2023 (2010 also)
+
+# 204 countries, 2000 and 2023 (2010 also)
 R00, A00, R10 = rz(f'{gbd_annual}/IHME-GBD_2023_DATA-80a09abe-1.zip'), rz(f'{gbd_annual}/IHME-GBD_2023_DATA-532d5fea-1.zip'), rz(f'{gbd_annual}/IHME-GBD_2023_DATA-4af37d63-1.zip')
 R23, A1923 = rz(f'{gbd_2019_2023}/IHME-GBD_2023_DATA-aaf6002d-1.zip'), rz(f'{gbd_2019_2023}/IHME-GBD_2023_DATA-8e54c028-1.zip')
 lm = pd.read_csv(locmap, encoding='utf-8-sig'); countries = set(lm.location_id); srmap = lm.set_index('location_id').super_region_id
@@ -68,7 +70,8 @@ for loc in sorted(countries):
     per.append(dict(location_id=loc, location=lm.set_index('location_id').loc[loc, 'location_name'], super_region_id=srmap[loc], obs=o, exp=e,
                     obs_over_exp=100*((1 + o/100)/(1 + e/100) - 1), cases_2023=cty.xs((loc, 2023), level=['location_id', 'year']).c.sum()))
 per = pd.DataFrame(per); per.to_csv(out/'G11_country_observed_expected_2000_2023.csv', index=False)
-# ---------------- location-specific changes (obs_over_exp fields are percentage deviations from 1)
+
+# Location-specific changes (obs_over_exp fields are percentage deviations from 1)
 tab = []
 for loc in [1] + SR + HI11:
     s = world if loc == 1 else series([loc], 1990, an)

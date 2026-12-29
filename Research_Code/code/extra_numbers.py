@@ -1,4 +1,4 @@
-"""Remaining numbers: additional deaths in 2020-23 above the FY2015-19 relative excess (ages >=40),
+"""Additional deaths in 2020-23 above the FY2015-19 relative excess (ages >=40),
 non-RA comparator sensitivity, age shares, per-person excess trend. Args: ccdss_raw out_json"""
 import sys, io, json
 import numpy as np, pandas as pd

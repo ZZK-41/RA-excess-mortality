@@ -30,8 +30,7 @@ def compare_csv(f, g, rel):
         return False, False
     correction = False
     if rel == Path('figdata/Figure2_ratios.csv'):
-        # Earlier references repeated the cohort denominator and ratio in two
-        # inapplicable GBD fields. Check the source of both entries explicitly.
+        # Veneto has no GBD comparator. Accept missing values only for exact cohort duplicates.
         mask = x['group'].eq('Veneto, Italy')
         fields = ['gbd_deaths', 'ratio_vs_gbd']
         if mask.sum() == 1 and y.loc[mask, fields].isna().all().all():

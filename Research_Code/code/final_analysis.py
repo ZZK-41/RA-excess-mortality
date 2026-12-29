@@ -16,7 +16,8 @@ import numpy as np, pandas as pd
 ccdss, panel, statcan, gbddir, cells_path, frdir, atlasdir, out = sys.argv[1:9]
 out = Path(out); out.mkdir(parents=True, exist_ok=True)
 Z = 1.959964; rng = np.random.default_rng(20261123); B = 10000; K = {}
-# ------------------------------------------------------------------ CCDSS national
+
+# CCDSS national
 raw = open(ccdss, encoding='latin-1').read().splitlines()
 t = pd.read_csv(io.StringIO('\n'.join(raw[1:])), low_memory=False)
 t.columns = [c.replace('\xa0', ' ') for c in t.columns]
@@ -36,7 +37,8 @@ c5['N'] = c5.n1 + c5.n0; c5['mpop'] = (c5.d1 + c5.d0) / c5.N
 c5['E'] = c5.n1 * c5.mpop; c5['E0'] = c5.n1 * c5.d0 / c5.n0
 w0 = c5[c5.year.between(2007, 2009)].groupby(['age', 'sex']).n1.sum(); w0 = (w0 / w0.sum()).rename('w')   # 2007-09 RA case standard
 c5 = c5.merge(w0.reset_index(), on=['age', 'sex'])
-# ------------------------------------------------------------------ Statistics Canada coded deaths
+
+# Statistics Canada coded deaths
 sc = pd.read_csv(io.BytesIO(zipfile.ZipFile(statcan).read('13100150.csv')), low_memory=False)
 sc = sc[sc['Cause of death (ICD-10)'].isin(['Seropositive rheumatoid arthritis [M05]', 'Other rheumatoid arthritis [M06]'])]
 AGEMAP = {f'{a} to {a+4} years': a for a in range(0, 90, 5)} | {'90 years and over': 90}
@@ -45,7 +47,8 @@ coded = sc[sc.age.notna()].groupby(['REF_DATE', 'sex', 'age']).VALUE.sum()
 def coded_n(year, lo=40, hi=200, sex='Both'):
     return float(sum(coded.get((year, sex, a), 0) for a in list(range(0, 90, 5)) + [90] if lo <= a < hi))
 coded_all_ages = sc[sc['Age group'].eq('Total, all ages') & sc.sex.eq('Both')].groupby('REF_DATE').VALUE.sum()
-# ------------------------------------------------------------------ GBD exports
+
+# GBD exports
 FIVE = {f'{a}-{a+4} years': a for a in range(20, 95, 5)} | {'95+ years': 95}
 def gz(name):
     z = zipfile.ZipFile(f'{gbddir}/{name}'); m = [m for m in z.infolist() if m.filename.endswith('.csv')][0]
@@ -57,7 +60,7 @@ def gbd(loc, yr, measure, lo=None, hi=None, agg=None, col='val'):
     if agg: return float(d[(d.age_name == agg) & d.sex_name.eq('Both')][col].sum())
     d = d[d.sex_name.isin(['Female', 'Male']) & d.age_name.isin(FIVE)].copy(); d['age'] = d.age_name.map(FIVE)
     return float(d[(d.age >= lo) & (d.age < hi)][col].sum())
-# ------------------------------------------------------------------ helpers
+
 def excess_row(s):
     D = s.d1.sum(); E = s.E.sum(); ex = D - E
     return dict(people_ra=s.n1.sum(), deaths=D, expected=E, excess=ex, excess_lo=ex - Z*np.sqrt(D), excess_hi=ex + Z*np.sqrt(D),
@@ -75,7 +78,8 @@ def std_rates(g):
     l = np.log(pr/po); se = np.sqrt(vpr/pr**2 + vpo/po**2 - 2*cov/(pr*po))
     return dict(patient_rate=1000*pr, population_rate=1000*po, gap=1000*(pr-po), srr=np.exp(l), srr_lo=np.exp(l-Z*se), srr_hi=np.exp(l+Z*se), log_srr=l, se=se)
 AGEB = {'40–64': (40, 65), '65–79': (65, 80), '≥80': (80, 200), 'All ≥40': (40, 200)}
-# ------------------------------------------------------------------ 1. annual series, ages >=40
+
+# Annual series, ages >=40
 rows = []
 for yr, s in c5.groupby('year'):
     r = excess_row(s) | dict(year=yr, coded_statcan=coded_n(yr), coded_statcan_all_ages=float(coded_all_ages.get(yr, np.nan)))
@@ -83,7 +87,8 @@ for yr, s in c5.groupby('year'):
     r['coded_pct_of_excess'] = 100*r['coded_statcan']/r['excess']; r['coded_pct_of_deaths'] = 100*r['coded_statcan']/r['deaths']
     rows.append(r)
 annual = pd.DataFrame(rows); annual.to_csv(out/'T1_canada_annual_excess_vs_coded.csv', index=False)
-# ------------------------------------------------------------------ 2. by age and sex, 2019 and 2023
+
+# By age and sex, 2019 and 2023
 rows = []
 for yr in [2019, 2023]:
     for sex in ['Both', 'Women', 'Men']:
@@ -98,10 +103,11 @@ for yr in [2019, 2023]:
 byage = pd.DataFrame(rows)
 # Aggregate-band diagnostic only. The restricted estimates use individual five-year
 # sex strata in conservative_5yr.py, conservative_ci.py and last_numbers.py.
-byage['conservative_excess'] = byage.excess / byage.people_ra * byage.gbd_people_ra      # excess per CCDSS case x GBD case count
+byage['conservative_excess'] = byage.excess / byage.people_ra * byage.gbd_people_ra
 byage['conservative_ratio'] = byage.conservative_excess / byage.coded_statcan
 byage.to_csv(out/'T2_canada_by_age_sex_2019_2023.csv', index=False)
-# ------------------------------------------------------------------ 3. relative excess over time (direct standardisation)
+
+# Relative excess over time (direct standardisation)
 rows = []
 for b, (lo, hi) in AGEB.items():
     g = c5[(c5.age >= lo) & (c5.age < hi)]
@@ -133,7 +139,8 @@ for b, (lo, hi) in AGEB.items():
         q = pooled(g, yrs); r1 = std_rates(q)['srr']; ratio = boot_srr(q)/br0
         rows.append(dict(ages=b, period=lab, srr_2015_19=r0, srr=r1, ratio=r1/r0, lo=float(np.exp(np.quantile(np.log(ratio), .025))), hi=float(np.exp(np.quantile(np.log(ratio), .975)))))
 pand = pd.DataFrame(rows); pand.to_csv(out/'T3c_pandemic_vs_2015_19.csv', index=False)
-# ------------------------------------------------------------------ 4. provinces, ages >=50, pooled complete province-years 2010-23
+
+# Provinces, ages >=50, pooled complete province-years 2010-23
 p = pd.read_csv(panel); p = p[p.geography != 'Canada']
 cnt = p.groupby(['geography', 'year']).size(); full = cnt[cnt == 6].index
 p = p.set_index(['geography', 'year']).loc[full].reset_index(); p['N'] = p.n_ra + p.n_nonra
@@ -157,7 +164,8 @@ def het(est, lo, hi, log=False):
     mu = (w*e).sum()/w.sum(); Q = float((w*(e - mu)**2).sum()); return dict(Q=Q, df=len(e)-1, I2=max(0, (Q-(len(e)-1))/Q))
 K['provinces'] = dict(srr=het(prov.srr, prov.srr_lo, prov.srr_hi, True), pop=het(prov.excess_per_100k, prov.excess_per_100k_lo, prov.excess_per_100k_hi),
     spearman_prev_srr=float(prov.prevalence_std_pct.rank().corr(prov.srr.rank())), spearman_prev_pop=float(prov.prevalence_std_pct.rank().corr(prov.excess_per_100k.rank())))
-# ------------------------------------------------------------------ 5. France 2019, Denmark 2000-18, Veneto 2012-20
+
+# France 2019, Denmark 2000-18, Veneto 2012-20
 t2 = pd.read_csv(f'{frdir}/france_snds_2019_table2.csv')
 def ej(path):
     j = json.load(open(path)); dims = j['id']; size = j['size']; cat = {k: j['dimension'][k]['category']['index'] for k in dims}
@@ -200,7 +208,8 @@ intl = pd.DataFrame(intl); intl['ratio'] = intl.excess/intl.coded
 intl['ratio_lo'] = intl.excess_lo/intl.coded; intl['ratio_hi'] = intl.excess_hi/intl.coded
 intl.loc[intl.coded_lo.notna(), 'ratio_lo_inclUI'] = intl.excess_lo/intl.coded_hi; intl.loc[intl.coded_lo.notna(), 'ratio_hi_inclUI'] = intl.excess_hi/intl.coded_lo
 intl.to_csv(out/'T5_international.csv', index=False)
-# ------------------------------------------------------------------ 6. global scenarios, ages 45-89
+
+# Global scenarios, ages 45-89
 cl = pd.read_csv(cells_path, low_memory=False)
 cl = cl[(cl.location_name != 'Global') & cl.scenario.isin(['Canada relative', 'Canada additive', 'Danish M05', 'Danish M06'])].copy(); cl['age'] = cl.age_name.str.extract(r'^(\d+)').astype(int)
 ypd = (cl.groupby(['sex_name', 'age', 'year']).ylls.sum()/cl.groupby(['sex_name', 'age', 'year']).ra_deaths.sum()).rename('ypd').reset_index()
@@ -218,7 +227,7 @@ glob.to_csv(out/'T6_global_45_89.csv', index=False)
 can_scen = cl[cl.location_name == 'Canada'].groupby(['scenario', 'year']).agg(model_excess=('equivalent', 'sum'), gbd_cases=('cases', 'sum'), gbd_coded=('ra_deaths', 'sum')).reset_index()
 o = c5[(c5.age >= 45) & (c5.age < 90)].groupby('year').apply(lambda s: pd.Series(dict(obs_excess=s.d1.sum() - s.E.sum(), ccdss_people=s.n1.sum())), include_groups=False).reset_index()
 can_scen = can_scen.merge(o, on='year'); can_scen.to_csv(out/'T6b_canada_scenario_vs_observed_45_89.csv', index=False)
-# ------------------------------------------------------------------ key numbers
+
 def f(x): return float(x) if isinstance(x, (np.floating, np.integer, int, float)) else x
 K['annual_2023'] = {k: f(v) for k, v in annual[annual.year == 2023].iloc[0].items()}
 K['annual_2019'] = {k: f(v) for k, v in annual[annual.year == 2019].iloc[0].items()}

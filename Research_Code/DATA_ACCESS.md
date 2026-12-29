@@ -1,6 +1,6 @@
 # Input files and permitted use
 
-All paths are relative to `Research_Data/` unless overridden in [config.sh](config.sh). Use the named releases and English labels. The SHA-256 values identify the packaged copies of shared inputs and the original files for restricted inputs. `File_inventory.csv` lists the sizes and checksums of all other files in the study data package. Export metadata, ZIP packaging and row order can affect checksums.
+All paths are relative to `Research_Data/` unless overridden in [config.sh](config.sh). Use the named releases and English labels. The SHA-256 values identify the packaged copies of shared inputs and the original files for restricted inputs. `File_inventory.csv` lists the sizes and checksums of all other files in the study data package. The Eurostat files retain the provider’s `updated` field for release identification. Export metadata, ZIP packaging and row order can affect checksums.
 
 Keep the raw files, extracted tables, prepared GBD cells and outputs local. Public availability does not grant redistribution rights. Follow each provider's access, attribution and reuse conditions, including for derived tables.
 
@@ -8,7 +8,7 @@ Keep the raw files, extracted tables, prepared GBD cells and outputs local. Publ
 
 | Local path | Source and selection |
 |---|---|
-| `raw_open/ccdss/ccdss_RA_age_crude_mortality.csv` | [Public Health Agency of Canada, CCDSS data tool](https://health-infobase.canada.ca/ccdss/), 2025 release. Select rheumatoid arthritis, crude all-cause mortality rate and rate ratio per 100,000. Export all geographies, age group types, ages, sexes and fiscal years 2007–08 through 2023–24. Keep the English CSV title line and original character encoding. The case definition workbook is background documentation only. |
+| `raw_open/ccdss/ccdss_RA_age_crude_mortality.csv` | [Public Health Agency of Canada, CCDSS data tool](https://health-infobase.canada.ca/ccdss/), 2025 release. Select rheumatoid arthritis, crude all-cause mortality rate and rate ratio per 100,000. Export all geographies, age group types, ages, sexes and fiscal years 2007–08 through 2023–24. Keep the English CSV title line and original character encoding. For the RA criteria and exclusions, see the CCDSS disease-specific case definitions, version 2024 (appendix eTable 1 and eMethods 1). |
 | `raw_open/statcan/13100150-eng.zip` | [Statistics Canada table 13-10-0150-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1310015001), full English CSV ZIP containing `13100150.csv`. The analysis uses M05 and M06 by sex and age. |
 | `raw_open/france_eurostat/eurostat_fr_deaths_2019.json` | [Eurostat demo_magec](https://doi.org/10.2908/DEMO_MAGEC). Annual deaths, France (FR), 2019, unit NR, all single ages and sexes, JSON-stat 2.0. |
 | `raw_open/france_eurostat/eurostat_fr_population_2019_2020.json` | [Eurostat demo_pjan](https://doi.org/10.2908/DEMO_PJAN). Same filters for 1 January 2019 and 2020, both years in a single JSON-stat file. The two population values are averaged. |
@@ -89,14 +89,13 @@ Use IDs 10919 (M05) and 10920 (M06). The age-specific profiles also use ID 0 for
 
 | File | SHA-256 |
 |---|---|
-| `File_inventory.csv` | 0addb8d94d9dead50e80a685bdfc43f3204fc1ab19de176a2557796ed1674993 |
+| `File_inventory.csv` | c1fee13088b480972862e553036a24e9fec01233a0d0afc9d9a8a711157aae55 |
 | `analysis_data/gbd_location_map.csv` | 36e264cde216f6a3381952b0e8f3c6671930392e3cfec0f89141ef49ea2653c5 |
 | `analysis_data/provincial_panel.csv` | 1ea53e37dcb0783289de9c00cba07010e1fd0010e1b86314f78ad259e614f331 |
 | `analysis_data/who_ra_underlying_deaths.csv` | b8e4953d2b089f22092f3426dfa4b180ba6fa80430fe40df545e715829bad97a |
-| `raw_open/ccdss/CCDSS_Case_Definitions_v2024.xlsx` | de4d00cfcaca265312f0548a7cf39fcff85d15345afcb26fcd433e35865a6a98 |
 | `raw_open/ccdss/ccdss_RA_age_crude_mortality.csv` | 1de55ce8845356eaef467949de5b5e981e08cc3fb1ef704dd3c1263636f75c2e |
-| `raw_open/france_eurostat/eurostat_fr_deaths_2019.json` | 479204e0efa41c3f8cfe8282794ba062718bcd0b69f1f516256ac6cd8d8dcd51 |
-| `raw_open/france_eurostat/eurostat_fr_population_2019_2020.json` | 867f8667a61edba6f422fce8b9dd83739024ac7d83f766bf0550cb9543cb6a73 |
+| `raw_open/france_eurostat/eurostat_fr_deaths_2019.json` | 64e4c2132b58d18369b1772d3385bb42af3982137904ae3ed86e18116039d26c |
+| `raw_open/france_eurostat/eurostat_fr_population_2019_2020.json` | 1a938c8364944026bf0f08a27ee6ed3c1dcf1446cf0ada7190f8afc1aedfb624 |
 | `raw_open/france_eurostat/france_snds_2019_table2.csv` | 5fab42ecd8cbfba7aede91aacca268ad202e183babfe056f9fa9712a9a21d27e |
 | `raw_open/statcan/13100150-eng.zip` | 405647d75cb3e45b5e4701cee6dcee5bea82b87c11f88cad6b4c77f32d40f97f |
 | `raw_restricted/gbd_tool_metadata/gbd_results_hierarchy.json` | 247eebaf3521b2d562e9aec8762175441b026c8e838364a44ea740a5790cd907 |

@@ -14,12 +14,12 @@ F = {k: rz(f'{gbd_annual}/IHME-GBD_2023_DATA-{v}-1.zip') for k, v in dict(P1A='0
 V = {k: rz(f'{gbd_2019_2023}/IHME-GBD_2023_DATA-{v}-1.zip') for k, v in dict(R23='aaf6002d', R19='c82898aa', A1923='8e54c028').items()}
 AGE40 = [13, 14, 15, 16, 17, 18, 19, 20, 30, 31, 32, 235]
 K = {}
-# ---------- consistency checks
+
 ra_annual = pd.concat([F['P1A'], F['P1B'], F['P1C']]).drop_duplicates(['measure_id', 'metric_id', 'location_id', 'sex_id', 'age_id', 'year'])
 chk = ra_annual[(ra_annual.measure_id == 1) & (ra_annual.metric_id == 1) & (ra_annual.location_id == 1) & (ra_annual.sex_id == 3) & ra_annual.age_id.isin(AGE40) & ra_annual.year.isin([2000, 2010])].groupby('year').val.sum()
 chk2 = pd.concat([F['P2F'], F['P2G']]); chk2 = chk2[(chk2.measure_id == 1) & (chk2.metric_id == 1) & (chk2.location_id == 1) & (chk2.sex_id == 3) & chk2.age_id.isin(AGE40)].groupby('year').val.sum()
 K['check_global_ra_deaths_2000_2010'] = dict(annual_files=chk.to_dict(), year_files=chk2.to_dict())
-# ---------- G1
+
 who = pd.read_csv(whocsv)
 c11 = {71: 'Australia', 101: 'Canada', 78: 'Denmark', 79: 'Finland', 80: 'France', 86: 'Italy', 67: 'Japan', 89: 'Netherlands', 93: 'Sweden', 95: 'United Kingdom', 102: 'United States of America'}
 g20 = ra_annual[(ra_annual.measure_id == 1) & (ra_annual.metric_id == 1) & (ra_annual.age_id == 37) & (ra_annual.sex_id == 3) & ra_annual.location_id.isin(c11)]
@@ -36,10 +36,10 @@ for c, d in m1.groupby('country'):
                      apc_gbd=100*(np.exp(bg) - 1), apc_registered=100*(np.exp(br) - 1), apc_diff=100*(np.exp(bg) - np.exp(br)),
                      r_levels=np.corrcoef(d.val, d.M05_M06)[0, 1], r_changes=np.corrcoef(dg, dr)[0, 1] if len(dg) > 2 else np.nan))
 g1 = pd.DataFrame(rows); g1.to_csv(out/'G1_summary.csv', index=False)
-# ---------- G2
+
 can = ra_annual[(ra_annual.measure_id == 1) & (ra_annual.metric_id == 1) & (ra_annual.location_id == 101) & (ra_annual.sex_id == 3) & ra_annual.age_id.isin(AGE40)]
 g2 = can.groupby('year')[['val', 'lower', 'upper']].sum().reset_index(); g2.to_csv(out/'G2_canada_gbd_ge40_annual.csv', index=False)
-# ---------- G3
+
 lm = pd.read_csv(locmap, encoding='utf-8-sig')[['location_id', 'super_region']]
 def year_cells(yr):
     if yr in (2000, 2010):
@@ -88,7 +88,7 @@ obs.to_csv(out/'G3_canada_surveillance_comparators.csv')
 K['canada_obs_change_2010_23'] = dict(A_obs_std=100*(obs.A_obs_std_pct[2023]/obs.A_obs_std_pct[2010] - 1), srr_minus_1=100*(obs.srr_minus_1[2023]/obs.srr_minus_1[2010] - 1),
                                       std_certified=100*(obs.std_certified_per_1000[2023]/obs.std_certified_per_1000[2010] - 1), std_pop=100*(obs.std_pop_mort_per_1000[2023]/obs.std_pop_mort_per_1000[2010] - 1))
 K['canada_obs_change_2007_23'] = dict(A_obs_std=100*(obs.A_obs_std_pct[2023]/obs.A_obs_std_pct[2007] - 1), srr_minus_1=100*(obs.srr_minus_1[2023]/obs.srr_minus_1[2007] - 1))
-# ---------- G5
+
 # The auxiliary all-age age-standardised series is not an input to the age-specific analyses.
 asr_file = Path(gbd_annual) / 'IHME-GBD_2023_DATA-6a682da3-1.zip'
 if asr_file.is_file():

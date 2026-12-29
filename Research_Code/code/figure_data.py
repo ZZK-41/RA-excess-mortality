@@ -27,10 +27,10 @@ def summ(d, label, group):
     D, E, C = d.d1.sum(), d.E.sum(), d.C.sum(); lo, hi = ratio_ci(D, E, C)
     return dict(group=group, label=label, deaths=D, expected=E, excess=D - E, excess_lo=D - E - Z*np.sqrt(D), excess_hi=D - E + Z*np.sqrt(D),
                 smr=D/E, certified=C, ratio=(D - E)/C, lo=lo, hi=hi, share_pct=100*C/(D - E), share_lo=100/hi, share_hi=100/lo, kind='ci')
-# ---- Figure 1: annual series
+
 f1 = pd.DataFrame([summ(g, str(y), 'year') | dict(year=y, people_ra=g.n1.sum()) for y, g in c5.groupby('year')])
 f1.to_csv(out/'Figure1_canada_annual.csv', index=False)
-# ---- Figure 2: ratio of excess to certified deaths
+
 f2 = [summ(c5, 'All ages ≥40 years', 'Canada, 2007–23 pooled')]
 for lab, (lo_, hi_) in {'40–64 years': (40, 65), '65–79 years': (65, 80), '≥80 years': (80, 200)}.items():
     f2.append(summ(c5[(c5.age >= lo_) & (c5.age < hi_)], lab, 'Canada, 2007–23 pooled'))

@@ -15,7 +15,7 @@ annual_ids = regions | {1, 67, 71, 78, 79, 80, 86, 89, 93, 95, 101, 102}
 country_ids = set(R23.location_id)
 assert len(country_ids) == 205 and annual_ids - regions <= country_ids and not regions & country_ids
 keys = ['cause_id', 'measure_id', 'metric_id', 'location_id', 'sex_id', 'age_id', 'year']
-# The three annual RA batches can overlap. Never silently select conflicting means.
+# Overlapping annual RA exports must agree on their means.
 assert not ann.drop_duplicates(keys + ['val']).duplicated(keys).any(), 'conflicting annual GBD means'
 ann = ann.drop_duplicates(keys)
 

@@ -5,8 +5,7 @@ the CCDSS export (Canadian rate ratios and rate differences for people with and 
 age-specific mortality (atlas_06_incidences_by_age.txt; M05 = id 10919, M06 = id 10920, whole population = id 0).
 For every location, year, sex, and 5-year age group the mortality of people with RA (m1) is derived from GBD all-cause mortality (m)
 and RA prevalence (p) under each profile, and modelled excess deaths are GBD cases x (m1 - m).
-The GBD values for all ages are first written to an intermediate file (gbd_analysis_cells.csv) and read back, as in the original
-analysis, so that results are reproduced to the last digit.
+The CSV round trip through gbd_analysis_cells.csv preserves numerical agreement with the reference results.
 Usage: python3 -I build_gbd_cells.py <gbd_2019_2023_dir> <ccdss_csv> <atlas_06_txt> <out_csv_gz> <intermediate_csv>
 """
 import sys, io, zipfile, itertools
@@ -80,5 +79,5 @@ for scenario in ['Canada relative', 'Canada additive', 'Danish M05', 'Danish M06
     assert (z.m1 > 0).all() and (z.m0_implied > 0).all()
     parts.append(z)
 cells = pd.concat(parts, ignore_index=True)
-cells.to_csv(out, index=False)
+cells.to_csv(out, index=False, compression={'method': 'gzip', 'mtime': 0} if out.endswith('.gz') else 'infer')
 print('GBD cells:', len(cells), 'rows,', cells.location_id.nunique(), 'locations')
